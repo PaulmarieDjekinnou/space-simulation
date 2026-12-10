@@ -1,5 +1,5 @@
 # ADR-003 — One repository with `frontend/`, `backend/`, `infra/` folders
-Date: 2026-12-10 · Status: PROPOSED
+Date: 2026-12-10 · Status: ACCEPTED
 
 ## Context
 The project will have a frontend (ADR-002), later a backend (Java or Rust, not decided),

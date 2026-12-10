@@ -1,5 +1,5 @@
 # ADR-001 — Record significant decisions as ADRs in `docs/adr/`
-Date: 2026-12-10 · Status: PROPOSED
+Date: 2026-12-10 · Status: ACCEPTED
 
 ## Context
 space-simulation is rebuilt from scratch, by me, with the goal of understanding every

@@ -12,9 +12,9 @@ in the same PR as the change.
 
 | ADR | Decision | Status |
 |---|---|---|
-| [ADR-001](ADR-001-record-architecture-decisions.md) | Record significant decisions as ADRs in `docs/adr/` | PROPOSED |
-| [ADR-002](ADR-002-frontend-stack.md) | Frontend: Angular for the application, Three.js for the 3D scene | PROPOSED |
-| [ADR-003](ADR-003-single-repository.md) | One repository with `frontend/`, `backend/`, `infra/` folders | PROPOSED |
+| [ADR-001](ADR-001-record-architecture-decisions.md) | Record significant decisions as ADRs in `docs/adr/` | ACCEPTED |
+| [ADR-002](ADR-002-frontend-stack.md) | Frontend: Angular for the application, Three.js for the 3D scene | ACCEPTED |
+| [ADR-003](ADR-003-single-repository.md) | One repository with `frontend/`, `backend/`, `infra/` folders | ACCEPTED |
 
 ## Template
 

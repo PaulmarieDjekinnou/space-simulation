@@ -1,5 +1,5 @@
 # ADR-002 — Frontend: Angular for the application, Three.js for the 3D scene
-Date: 2026-12-10 · Status: PROPOSED
+Date: 2026-12-10 · Status: ACCEPTED
 
 ## Context
 Phase 1 is a 3D solar system in the browser: the Sun at the centre and the planets at
