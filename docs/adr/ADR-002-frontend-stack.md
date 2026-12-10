@@ -14,7 +14,7 @@ the application framework at the same time.
 | A (chosen). Angular + Three.js | Angular already partly known; TypeScript, strong structure; Three.js is the most widely used WebGL library, with many examples | Three.js is imperative and lives outside Angular's change detection: the bridge between the two must be written by hand |
 | B. React + react-three-fiber | the scene is written as components; large ecosystem | React to learn on top of 3D; the wrapper hides how Three.js works |
 | C. Plain TypeScript + Vite + Three.js | smallest stack, nothing between me and Three.js | the UI around the scene (forms, panels, routing) is built by hand |
-| D. Babylon.js | full engine (physics, inspector) | smaller community; more engine than a solar system needs |
+| D. Babylon.js | full engine written in TypeScript; built-in physics (Havok plugin), inspector, large-world rendering | smaller community and fewer examples; does more for me, so I see less of how the scene works; its physics is not needed in phase 1 (positions come from Kepler's equation, not from a physics engine) |
 
 ## Decision
 The frontend is an Angular application; the 3D scene is rendered with Three.js inside
@@ -26,3 +26,5 @@ an Angular component.
 - Accepted negatives: the render loop must run outside Angular's change detection to
   avoid re-checking the whole app 60 times per second.
 - To watch: frame rate as the number of objects grows (planets, moons, later rovers).
+- To watch: Three.js has no physics; when the rover phase starts, a physics engine
+  (e.g. Rapier) gets its own ADR. Precision at solar-system distances is handled by hand.
