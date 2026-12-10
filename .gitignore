@@ -1,0 +1,11 @@
+# Files that are not tied to one part of the project.
+# Each part (frontend/, backend/, infra/) keeps its own .gitignore for its tools.
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.sublime-workspace
+
+# System files
+.DS_Store
+Thumbs.db
