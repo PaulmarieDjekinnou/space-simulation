@@ -18,13 +18,16 @@ export class SolarSystemView {
     afterNextRender(() => {
       const sceneRenderer = new SceneRenderer(this.canvas().nativeElement);
 
-      // Observe the host element, not the window: the view may not always fill the whole page.
+      // Observe the host element, not the window: the host fills its parent, which is not necessarily the window.
       // The callback never writes to a signal, so Angular is never notified and never re-renders.
       const observer = new ResizeObserver(([entry]) => {
         sceneRenderer.resize(entry.contentRect.width, entry.contentRect.height);
       });
       observer.observe(this.host.nativeElement);
 
+      // Size once before the first frame: rAF callbacks run before ResizeObserver ones.
+      const { clientWidth, clientHeight } = this.host.nativeElement;
+      sceneRenderer.resize(clientWidth, clientHeight);
       sceneRenderer.start();
 
       destroyRef.onDestroy(() => {

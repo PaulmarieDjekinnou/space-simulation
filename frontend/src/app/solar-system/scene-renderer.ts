@@ -1,5 +1,4 @@
 import {
-  AmbientLight,
   Color,
   Mesh,
   MeshBasicMaterial,
@@ -25,7 +24,6 @@ export class SceneRenderer {
   constructor(canvas: HTMLCanvasElement) {
     // The renderer draws into the canvas Angular rendered; it does not create its own.
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
     this.scene.background = new Color(0x000000);
     this.camera.position.set(0, 0, CAMERA_DISTANCE);
@@ -36,8 +34,6 @@ export class SceneRenderer {
     // The light the Sun emits, for future planets. decay: 0 = no falloff with distance
     // (the default physical decay would leave far objects black at these unit scales).
     this.scene.add(new PointLight(0xffffff, 3, 0, 0));
-    // Faint fill light so unlit sides are not completely invisible while we have no planets yet.
-    this.scene.add(new AmbientLight(0xffffff, 0.05));
   }
 
   /** Starts the render loop. Three.js drives it with requestAnimationFrame; Angular is not involved. */
@@ -50,6 +46,8 @@ export class SceneRenderer {
     if (width === 0 || height === 0) {
       return;
     }
+    // Read here, not once at startup, so browser zoom (which changes the ratio) is picked up.
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     // false: do not touch the canvas CSS size, the stylesheet (100% x 100%) owns it.
@@ -62,5 +60,8 @@ export class SceneRenderer {
     this.sunGeometry.dispose();
     this.sunMaterial.dispose();
     this.renderer.dispose();
+    // dispose() does not release the WebGL context (the GC does, later) and browsers cap live
+    // contexts at ~16, so release it explicitly.
+    this.renderer.forceContextLoss();
   }
 }
