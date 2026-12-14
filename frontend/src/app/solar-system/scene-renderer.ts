@@ -52,6 +52,9 @@ export class SceneRenderer {
     this.camera.updateProjectionMatrix();
     // false: do not touch the canvas CSS size, the stylesheet (100% x 100%) owns it.
     this.renderer.setSize(width, height, false);
+    // setSize clears the canvas, and a ResizeObserver runs after the frame was drawn,
+    // so draw again now, before paint, or the browser shows an empty canvas (a flash).
+    this.renderer.render(this.scene, this.camera);
   }
 
   /** Stops the loop and frees GPU memory. Three.js does not garbage-collect GPU resources. */
