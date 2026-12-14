@@ -1,0 +1,80 @@
+name: Frontend
+
+# Why there is no `paths:` filter on pull_request:
+# the job `frontend` is a required status check. When a `paths:` filter skips the whole
+# workflow, no check is ever reported and the required check stays "Pending" forever,
+# which blocks the merge. A job skipped with a job-level `if:` is reported as "Skipped",
+# and GitHub counts that as passing. So the path filtering is done by the `changes` job below.
+# On push to main nothing requires checks, so a plain `paths:` filter is fine there.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend.yml"
+
+# Cancel a run still in progress when a newer commit is pushed to the same PR,
+# but never cancel runs on main (cancel-in-progress is false for push events).
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # Decides whether the frontend job has anything to check.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history so the diff against the base branch can be computed.
+          fetch-depth: 0
+
+      - id: filter
+        # Values go through env: and not inline ${{ }} in the script, so they can never be
+        # interpreted as shell code (script injection).
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            # push: the `paths:` filter above already did the work.
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Three dots: compare against the common ancestor, i.e. only what this PR changed.
+          if git diff --name-only "$BASE_SHA...HEAD" | grep -qE '^(frontend/|\.github/workflows/frontend\.yml$)'; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  frontend:
+    needs: changes
+    # Job-level `if:` -> reported as "Skipped" (passes the required check) instead of Pending.
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # npm ci installs exactly what package-lock.json says (and fails if it is out of sync).
+      - run: npm ci
+      - run: npm run lint
+      - run: npx ng test --watch=false
+      - run: npm run build
