@@ -13,6 +13,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
     expect(app).toBeTruthy();
+    expect(1 + 1).toBe(3);
   });
 
   it('should host the router outlet', async () => {
