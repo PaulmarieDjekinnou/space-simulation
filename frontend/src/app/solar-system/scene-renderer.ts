@@ -14,11 +14,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // Placeholder scale (Sun radius 1, camera a few units away): the real scale comes with ADR-004.
 const SUN_RADIUS = 1;
 const CAMERA_DISTANCE = 6;
-// Zoom limits (distance from the orbit target), placeholders until ADR-004 sets the real scale.
-// Min: the camera's near plane is 0.1 and the Sun's radius is 1, so anything above SUN_RADIUS + 0.1
-// keeps the near plane outside the Sun (no clipping into it); 1.5 leaves a visible margin.
+// Camera limits, placeholders until ADR-004 sets the real scale.
+// minDistance/maxDistance bound the camera-to-target distance, not the distance to the Sun, and
+// panning moves the target. So the target is also kept within MAX_PAN of the Sun (maxTargetRadius,
+// measured from controls.cursor, the origin by default, and enforced on every update()).
+// Invariant: camera >= MIN_DISTANCE from the target, target <= MAX_PAN from the Sun, so the camera
+// is >= MIN_DISTANCE - MAX_PAN = 1.5 from the Sun's centre. That keeps the near plane (0.1 along the
+// view axis, up to ~0.13 towards the screen corners at fov 45) outside the Sun's radius 1.
 // Max: well inside the far plane (1000), or the scene would be clipped away before you reach it.
-const MIN_DISTANCE = 1.5;
+const MIN_DISTANCE = 2;
+const MAX_PAN = 0.5;
 const MAX_DISTANCE = 100;
 
 export class SceneRenderer {
@@ -36,15 +41,21 @@ export class SceneRenderer {
     this.scene.background = new Color(0x000000);
     this.camera.position.set(0, 0, CAMERA_DISTANCE);
 
-    // The canvas, not window/document: the drag/wheel listeners must only react to gestures on the
-    // scene, not on the rest of the page. They are plain addEventListener calls made outside any
-    // Angular template, and the app is zoneless, so nothing marks the view dirty: Angular does not
-    // re-render while you drag, which is what we want (the camera is Three.js state, not component state).
+    // OrbitControls attaches its pointerdown/wheel listeners to the canvas, so gestures only start on
+    // the scene; once a drag starts it listens for pointermove/pointerup on the document (the drag
+    // continues if the pointer leaves the canvas), and it adds a keydown listener on the document.
+    // These are plain addEventListener calls made outside any Angular template, and the app is
+    // zoneless, so nothing marks the view dirty: Angular does not re-render while you drag, which is
+    // what we want (the camera is Three.js state, not component state).
+    // connect() also sets touch-action: none on the canvas, so touch gestures drive the camera
+    // instead of scrolling the page; dispose() restores it and removes all the listeners.
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    // Orbits around the origin (the Sun) by default; pan stays enabled. #12 (planet selection) will revisit the target.
+    // Orbits around the origin (the Sun) by default. Pan stays enabled but is limited to MAX_PAN
+    // around the Sun; #12 (planet selection) will move the target.
     this.controls.enableDamping = true;
     this.controls.minDistance = MIN_DISTANCE;
     this.controls.maxDistance = MAX_DISTANCE;
+    this.controls.maxTargetRadius = MAX_PAN;
 
     // MeshBasicMaterial ignores lights: the Sun is the light source, so it is drawn at full colour.
     this.scene.add(new Mesh(this.sunGeometry, this.sunMaterial));
@@ -83,7 +94,7 @@ export class SceneRenderer {
   /** Stops the loop and frees GPU memory. Three.js does not garbage-collect GPU resources. */
   dispose(): void {
     this.renderer.setAnimationLoop(null);
-    // Removes the controls' DOM listeners from the canvas (otherwise they outlive the component).
+    // Removes the controls' DOM listeners and restores touch-action (otherwise they outlive the component).
     this.controls.dispose();
     this.sunGeometry.dispose();
     this.sunMaterial.dispose();
